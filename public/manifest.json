@@ -1,0 +1,9 @@
+{
+  "name": "OvertimeSync — PC·모바일 연동 초과근무 50분 알림",
+  "short_name": "OvertimeSync",
+  "description": "지정한 시간부터 50분 단위로 PC와 스마트폰에서 동시에 소리·진동 알림이 울리고 하나로 연동되는 초과근무 체크 앱",
+  "start_url": "/?room=SYNC-50",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a"
+}
