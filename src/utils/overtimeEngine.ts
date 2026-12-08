@@ -1100,5 +1100,83 @@ export function clampPcNowBarDimensions(
   };
 }
 
+export interface DailyLogGroup {
+  /** Logical work-day date string in YYYY-MM-DD (anchored at dailyResetTime) */
+  dateKey: string;
+  /** Entries for this date, newest first */
+  logs: CheckLogEntry[];
+  /** Number of checks completed on this date */
+  totalCount: number;
+  /** Cumulative checked minutes on this date */
+  totalMinutes: number;
+  /** Earliest cycle start epoch ms on this date */
+  firstStartedAt: number;
+  /** Latest dismissal epoch ms on this date */
+  lastDismissedAt: number;
+}
+
+/**
+ * Groups overtime check logs by logical work-day (`dailyResetTime`, default 03:00),
+ * sorted from most recent date to oldest date, and newest entry first within each date.
+ */
+export function groupLogsByLogicalDate(
+  logs: CheckLogEntry[],
+  dailyResetTime = '03:00',
+  tzOffsetMinutes?: number
+): DailyLogGroup[] {
+  const byDate = new Map<string, CheckLogEntry[]>();
+
+  for (const entry of logs) {
+    const anchorMs = entry.alarmTriggeredAt || entry.dismissedAt || entry.cycleStartedAt;
+    const dateKey = getLogicalDateString(anchorMs, dailyResetTime, tzOffsetMinutes);
+    const bucket = byDate.get(dateKey);
+    if (bucket) {
+      bucket.push(entry);
+    } else {
+      byDate.set(dateKey, [entry]);
+    }
+  }
+
+  return Array.from(byDate.entries())
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([dateKey, entries]) => {
+      const sorted = [...entries].sort((a, b) => b.dismissedAt - a.dismissedAt);
+      const totalMinutes = sorted.reduce((acc, cur) => acc + (cur.scheduledMinutes || 50), 0);
+      const firstStartedAt = sorted.reduce(
+        (min, cur) => Math.min(min, cur.cycleStartedAt),
+        sorted[0].cycleStartedAt
+      );
+      const lastDismissedAt = sorted.reduce(
+        (max, cur) => Math.max(max, cur.dismissedAt),
+        sorted[0].dismissedAt
+      );
+      return {
+        dateKey,
+        logs: sorted,
+        totalCount: sorted.length,
+        totalMinutes,
+        firstStartedAt,
+        lastDismissedAt,
+      };
+    });
+}
+
+const KOREAN_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
+
+/**
+ * Formats a YYYY-MM-DD dateKey into a readable Korean label like `2026년 12월 08일 (화)`.
+ */
+export function formatKoreanDateHeader(dateKey: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return dateKey;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+  const weekday = KOREAN_WEEKDAYS[utcDate.getUTCDay()] ?? '';
+  return `${year}년 ${String(month).padStart(2, '0')}월 ${String(day).padStart(2, '0')}일 (${weekday})`;
+}
+
+
 
 

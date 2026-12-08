@@ -36,12 +36,16 @@ export interface WakeLockNavigatorLike {
 }
 
 /**
- * Pure predicate: PC sleep prevention should ONLY hold an OS Wake Lock while
- * the user enabled the setting AND the timer is actively running or ringing.
+ * Pure predicate: PC sleep prevention holds an OS Wake Lock while
+ * the user enabled the setting AND the timer is scheduled/waiting, running, or ringing.
  */
 export function shouldHoldWakeLock(enabled: boolean, timerStatus: TimerStatus): boolean {
   if (!enabled) return false;
-  return timerStatus === 'RUNNING' || timerStatus === 'RINGING';
+  return (
+    timerStatus === 'SCHEDULED_WAITING' ||
+    timerStatus === 'RUNNING' ||
+    timerStatus === 'RINGING'
+  );
 }
 
 /**

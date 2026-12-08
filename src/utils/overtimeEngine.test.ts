@@ -20,6 +20,8 @@ import {
   clampPcNowBarCoordinates,
   clampPcNowBarDimensions,
   formatWindowTitleBarText,
+  groupLogsByLogicalDate,
+  formatKoreanDateHeader,
 } from './overtimeEngine';
 
 test('default room state initializes with 50-minute (3000s) interval, dailyResetTime=03:00, soundEnabled=true, and IDLE status', () => {
@@ -371,5 +373,68 @@ test('formatWindowTitleBarText formats Remaining Time, Next Alarm, and Total Ove
   const summary20 = calculateOvertimeSummary(state, after20m);
   assert.equal(formatWindowTitleBarText(state, summary20), '남은 30분00초 | 다음 20:00 | 총 0시간 20분');
 });
+
+test('groupLogsByLogicalDate groups logs by dailyResetTime work-day newest first and aggregates daily totals', () => {
+  const kstOffset = -540; // UTC+9
+  const day1Evening = Date.UTC(2026, 11, 7, 10, 50, 0); // 2026-12-07 19:50 KST
+  const day1LateNight = Date.UTC(2026, 11, 7, 16, 20, 0); // 2026-12-08 01:20 KST -> still 2026-12-07 before 03:00 reset
+  const day2Evening = Date.UTC(2026, 11, 8, 9, 50, 0); // 2026-12-08 18:50 KST
+
+  const logs = [
+    {
+      id: 'l1',
+      cycleNumber: 1,
+      scheduledMinutes: 50,
+      cycleStartedAt: day1Evening - 50 * 60 * 1000,
+      alarmTriggeredAt: day1Evening,
+      dismissedAt: day1Evening + 5000,
+      responseDelaySec: 5,
+      dismissedByDeviceId: 'pc1',
+      dismissedByDeviceName: '사무실 PC',
+      dismissedByDeviceType: 'desktop' as const,
+      memo: '1회차',
+    },
+    {
+      id: 'l2',
+      cycleNumber: 2,
+      scheduledMinutes: 50,
+      cycleStartedAt: day1LateNight - 50 * 60 * 1000,
+      alarmTriggeredAt: day1LateNight,
+      dismissedAt: day1LateNight + 3000,
+      responseDelaySec: 3,
+      dismissedByDeviceId: 'm1',
+      dismissedByDeviceName: '스마트폰',
+      dismissedByDeviceType: 'mobile' as const,
+      memo: '새벽 1시 20분 체크',
+    },
+    {
+      id: 'l3',
+      cycleNumber: 1,
+      scheduledMinutes: 30,
+      cycleStartedAt: day2Evening - 30 * 60 * 1000,
+      alarmTriggeredAt: day2Evening,
+      dismissedAt: day2Evening + 2000,
+      responseDelaySec: 2,
+      dismissedByDeviceId: 'pc1',
+      dismissedByDeviceName: '사무실 PC',
+      dismissedByDeviceType: 'desktop' as const,
+      memo: '다음날 1회차',
+    },
+  ];
+
+  const groups = groupLogsByLogicalDate(logs, '03:00', kstOffset);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].dateKey, '2026-12-08');
+  assert.equal(groups[0].totalCount, 1);
+  assert.equal(groups[0].totalMinutes, 30);
+  assert.equal(groups[1].dateKey, '2026-12-07');
+  assert.equal(groups[1].totalCount, 2);
+  assert.equal(groups[1].totalMinutes, 100);
+  assert.equal(groups[1].logs[0].id, 'l2'); // newest first within the same day
+  assert.equal(groups[1].logs[1].id, 'l1');
+
+  assert.equal(formatKoreanDateHeader('2026-12-08'), '2026년 12월 08일 (화)');
+});
+
 
 

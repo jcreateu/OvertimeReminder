@@ -6,12 +6,13 @@ import {
   resolveWakeLockStatus,
 } from './wakeLockManager';
 
-test('shouldHoldWakeLock is true only when enabled AND timer is RUNNING or RINGING', () => {
+test('shouldHoldWakeLock is true when enabled AND timer is SCHEDULED_WAITING, RUNNING, or RINGING', () => {
+  assert.equal(shouldHoldWakeLock(false, 'SCHEDULED_WAITING'), false);
   assert.equal(shouldHoldWakeLock(false, 'RUNNING'), false);
   assert.equal(shouldHoldWakeLock(false, 'RINGING'), false);
   assert.equal(shouldHoldWakeLock(true, 'IDLE'), false);
   assert.equal(shouldHoldWakeLock(true, 'PAUSED'), false);
-  assert.equal(shouldHoldWakeLock(true, 'SCHEDULED_WAITING'), false);
+  assert.equal(shouldHoldWakeLock(true, 'SCHEDULED_WAITING'), true);
   assert.equal(shouldHoldWakeLock(true, 'RUNNING'), true);
   assert.equal(shouldHoldWakeLock(true, 'RINGING'), true);
 });

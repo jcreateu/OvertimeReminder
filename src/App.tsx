@@ -1964,7 +1964,7 @@ export default function App() {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <Monitor className="h-3.5 w-3.5 text-slate-700 shrink-0" />
                           <span className="text-xs font-bold text-slate-900">
-                            타이머 실행 중 PC 잠자기(절전) 방지
+                            타이머 예약 대기 · 실행 중 PC 잠자기(절전) 방지
                           </span>
                         </div>
                         <div
@@ -1990,7 +1990,7 @@ export default function App() {
                             : wakeLockStatus.state === 'active-main'
                             ? '● 실제 작동 중 (OS 화면 꺼짐·잠자기 차단됨 — powercfg로 확인 가능)'
                             : wakeLockStatus.state === 'standby'
-                            ? '○ 대기 중 (타이머 실행 시 OS 절전 방지 자동 활성화)'
+                            ? '○ 대기 중 (타이머 시작 예약 대기·실행 시 OS 절전 방지 자동 활성화)'
                             : wakeLockStatus.state === 'paused-hidden'
                             ? '▲ 일시 해제됨 (창 최소화/다른 탭 전환 — 창을 다시 보거나 항상 위 창을 열면 재작동)'
                             : wakeLockStatus.state === 'blocked-iframe'
@@ -2019,7 +2019,7 @@ export default function App() {
                       </button>
                     </div>
                     <p className="text-[10px] text-slate-500 leading-relaxed">
-                      크롬/엣지 표준 <strong>Screen Wake Lock API</strong>를 호출해 타이머가 돌아가는 동안만 Windows/Mac 화면 꺼짐과 자동 잠자기 전환을 막습니다. (브라우저 보안 규칙상 메인 창을 완전히 최소화하면 일시 해제되지만, <strong>[항상 위 미니 나우바]</strong>를 화면에 띄워두면 메인 창을 최소화해도 절전 방지가 계속 유지됩니다.)
+                      크롬/엣지 표준 <strong>Screen Wake Lock API</strong>를 호출해 타이머 시작 예약 대기 중(예: 18:00 시작 대기) 및 실행 중인 동안 Windows/Mac 화면 꺼짐과 자동 잠자기 전환을 막습니다. (브라우저 보안 규칙상 메인 창을 완전히 최소화하면 일시 해제되지만, <strong>[항상 위 미니 나우바]</strong>를 화면에 띄워두면 메인 창을 최소화해도 절전 방지가 계속 유지됩니다.)
                     </p>
                   </div>
                 </div>
@@ -2167,6 +2167,8 @@ export default function App() {
         <div id="overtime-log-section">
           <OvertimeLogSection
             logs={roomState.logs}
+            dailyResetTime={roomState.dailyResetTime}
+            todayDateKey={todayDateStr}
             onDeleteLog={(logId) => dispatchAction('DELETE_LOG', { logId })}
             onClearLogs={() => dispatchAction('CLEAR_LOGS')}
             onTriggerTestAlarm={() => dispatchAction('TRIGGER_TEST_ALARM')}
